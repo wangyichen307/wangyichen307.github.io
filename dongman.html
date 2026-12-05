@@ -3,19 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>视频合集播放器</title>
+    <title>视频播放器 - HLS 在线流</title>
+    
+    <!-- 引入 Bootstrap CSS (用于导航栏样式) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- 引入 hls.js 用于在 PC 浏览器播放 m3u8 -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+    
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #f4f4f9;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
             margin: 0;
-            padding: 20px;
-            box-sizing: border-box;
+            padding: 0;
+            /* 移除之前的 flex 居中，改为常规流式布局 */
         }
+        
         .player-container {
             background: #fff;
             padding: 20px;
@@ -23,7 +27,10 @@
             box-shadow: 0 8px 20px rgba(0,0,0,0.1);
             width: 100%;
             max-width: 800px;
+            /* 居中显示，并留出上下边距 */
+            margin: 40px auto; 
         }
+        
         video {
             width: 100%;
             border-radius: 8px;
@@ -31,6 +38,7 @@
             aspect-ratio: 16 / 9;
             object-fit: contain;
         }
+        
         .controls {
             display: flex;
             justify-content: space-between;
@@ -39,6 +47,7 @@
             flex-wrap: wrap;
             gap: 10px;
         }
+        
         .btn {
             padding: 10px 20px;
             border: none;
@@ -49,18 +58,22 @@
             cursor: pointer;
             transition: background-color 0.2s;
         }
+        
         .btn:hover {
             background-color: #0b5ed7;
         }
+        
         .btn:disabled {
             background-color: #a0a0a0;
             cursor: not-allowed;
         }
+        
         .status {
             font-size: 16px;
             color: #333;
             font-weight: bold;
         }
+        
         .jump-select {
             padding: 9px;
             border-radius: 6px;
@@ -68,6 +81,7 @@
             font-size: 16px;
             cursor: pointer;
         }
+        
         @media (max-width: 600px) {
             .controls {
                 flex-direction: column;
@@ -79,126 +93,178 @@
     </style>
 </head>
 <body>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-            <div class="container">
-                <a class="navbar-brand" href="#!">不知道写什么</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="切换导航"><span class="navbar-toggler-icon"></span></button>
-                <div class="collapse navbar-collapse" id="navbarSupportedContent">
-                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
-                        <li class="nav-item"><a class="nav-link" href="https://wangyichen307.github.io">首页</a></li>
-                        <li class="nav-item"><a class="nav-link" href="#!">关于</a></li>
-                        <li class="nav-item"><a class="nav-link" href="#!">联系</a></li>
-                        <li class="nav-item"><a class="nav-link active" aria-current="page" href="#">博客</a></li>
-                    </ul>
-                </div>
+
+    <!-- 导航栏 (整合自你的代码) -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">王宜琛的博客</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="切换导航"><span class="navbar-toggler-icon"></span></button>
+            <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                    <!-- 首页指向线上地址，也可以改成 index.html -->
+                    <li class="nav-item"><a class="nav-link" href="https://wangyichen307.github.io">首页</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#!">关于</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#!">联系</a></li>
+                    <!-- 当前在视频页，把 active 给视频，或者给博客 -->
+                    <li class="nav-item"><a class="nav-link" href="index.html">博客</a></li>
+                    <li class="nav-item"><a class="nav-link active" aria-current="page" href="video.html">视频</a></li>
+                </ul>
             </div>
-        </nav>
-<div class="player-container">
-    <!-- 视频播放区域 -->
-    <video id="videoPlayer" controls autoplay playsinline>
-        您的浏览器不支持 HTML5 video 标签。
-    </video>
-
-    <!-- 控制区域 -->
-    <div class="controls">
-        <button id="prevBtn" class="btn" onclick="prevVideo()">⏮ 上一个</button>
-        
-        <div class="status">
-            正在播放：<span id="currentText">1</span> / 30
         </div>
+    </nav>
 
-        <select id="jumpSelect" class="jump-select" onchange="jumpToVideo(this.value)">
-            <!-- 这里的选项由 JS 动态生成 -->
-        </select>
+    <!-- 视频播放器主体 -->
+    <div class="player-container">
+        <!-- 加上 muted 属性，允许浏览器静音自动播放 -->
+        <video id="videoPlayer" controls autoplay muted playsinline>
+            您的浏览器不支持 HTML5 video 标签。
+        </video>
 
-        <button id="nextBtn" class="btn" onclick="nextVideo()">下一个 ⏭</button>
+        <div class="controls">
+            <button id="prevBtn" class="btn" onclick="prevVideo()">⏮ 上一个</button>
+            
+            <div class="status">
+                正在播放：第 <span id="currentText">1</span> 集
+            </div>
+
+            <select id="jumpSelect" class="jump-select" onchange="jumpToVideo(this.value)">
+                <!-- 选项由 JS 动态生成 -->
+            </select>
+
+            <button id="nextBtn" class="btn" onclick="nextVideo()">下一个 ⏭</button>
+        </div>
     </div>
-</div>
 
-<script>
-    // 配置参数
-    const totalVideos = 4; // 视频总数
-    const basePath = 'image/'; // 视频所在的文件夹路径，确保路径末尾有斜杠
-    const filePrefix = 'image'; // 文件名前缀，如 image1.mp4, image2.mp4
-    const fileExtension = '.mp4'; // 文件后缀
+    <!-- 引入 Bootstrap JS (为了让手机端导航栏菜单能点开) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    // DOM 元素
-    const videoPlayer = document.getElementById('videoPlayer');
-    const currentText = document.getElementById('currentText');
-    const jumpSelect = document.getElementById('jumpSelect');
-    const prevBtn = document.getElementById('prevBtn');
-    const nextBtn = document.getElementById('nextBtn');
+    <script>
+        // 将你提供的 m3u8 链接填入数组
+        const videoSources = [
+            "https://v.lzcdn31.com/20260927/12053_9e2e9025/index.m3u8",
+            "https://v.lzcdn31.com/20261008/12478_18d1ca7b/index.m3u8",
+            "https://v.lzcdn31.com/20261015/12995_3cd8a0d1/index.m3u8",
+            "https://v.lzcdn31.com/20261022/13352_73a3b1ac/index.m3u8"
+        ];
 
-    let currentVideoIndex = 1;
+        const totalVideos = videoSources.length;
 
-    // 初始化页面
-    function init() {
-        // 生成下拉菜单选项
-        for (let i = 1; i <= totalVideos; i++) {
-            const option = document.createElement('option');
-            option.value = i;
-            option.textContent = `跳转到第 ${i} 集`;
-            jumpSelect.appendChild(option);
+        // DOM 元素
+        const videoPlayer = document.getElementById('videoPlayer');
+        const currentText = document.getElementById('currentText');
+        const jumpSelect = document.getElementById('jumpSelect');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        let currentVideoIndex = 1;
+        let hls = null; // 用于存储 HLS 实例
+
+        // 初始化页面
+        function init() {
+            // 生成下拉菜单选项
+            for (let i = 1; i <= totalVideos; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `跳转到第 ${i} 集`;
+                jumpSelect.appendChild(option);
+            }
+            
+            // 加载第一个视频
+            loadVideo(currentVideoIndex);
         }
-        
-        // 加载第一个视频
-        loadVideo(currentVideoIndex);
-    }
 
-    // 加载视频的核心函数
-    function loadVideo(index) {
-        if (index < 1 || index > totalVideos) return; // 越界保护
+        // 加载视频的核心函数
+        function loadVideo(index) {
+            if (index < 1 || index > totalVideos) return;
 
-        currentVideoIndex = index;
-        // 拼接视频路径：image/image1.mp4
-        const videoSrc = `${basePath}${filePrefix}${index}${fileExtension}`;
-        
-        videoPlayer.src = videoSrc;
-        videoPlayer.load(); // 重新加载视频
-        videoPlayer.play().catch(error => {
-            console.log("自动播放被浏览器拦截，请点击播放按钮", error);
+            currentVideoIndex = index;
+            const videoUrl = videoSources[index - 1];
+            
+            // 如果之前有 HLS 实例，先销毁，防止内存泄漏和冲突
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+
+            // 判断浏览器是否原生支持 HLS（如 Safari）
+            if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                videoPlayer.src = videoUrl;
+                videoPlayer.addEventListener('loadedmetadata', function() {
+                    videoPlayer.play();
+                }, { once: true });
+            } 
+            // 如果不是原生支持，则使用 hls.js（如 Chrome, Edge, Firefox）
+            else if (Hls.isSupported()) {
+                hls = new Hls();
+                hls.loadSource(videoUrl);
+                hls.attachMedia(videoPlayer);
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    videoPlayer.play().catch(e => console.log("自动播放被拦截，请手动点击"));
+                });
+                
+                // 监听错误
+                hls.on(Hls.Events.ERROR, function (event, data) {
+                    if (data.fatal) {
+                        switch (data.type) {
+                            case Hls.ErrorTypes.NETWORK_ERROR:
+                                console.error("网络错误，尝试重新加载...");
+                                hls.startLoad();
+                                break;
+                            case Hls.ErrorTypes.MEDIA_ERROR:
+                                console.error("媒体错误，尝试恢复...");
+                                hls.recoverMediaError();
+                                break;
+                            default:
+                                console.error("无法恢复的致命错误");
+                                hls.destroy();
+                                break;
+                        }
+                    }
+                });
+            } else {
+                alert("您的浏览器不支持播放此视频格式。");
+            }
+
+            // 更新 UI 状态
+            currentText.textContent = index;
+            jumpSelect.value = index;
+
+            // 控制按钮的禁用状态
+            prevBtn.disabled = (index === 1);
+            nextBtn.disabled = (index === totalVideos);
+        }
+
+        // 播放上一个
+        function prevVideo() {
+            if (currentVideoIndex > 1) {
+                loadVideo(currentVideoIndex - 1);
+            }
+        }
+
+        // 播放下一个
+        function nextVideo() {
+            if (currentVideoIndex < totalVideos) {
+                loadVideo(currentVideoIndex + 1);
+            }
+        }
+
+        // 下拉菜单跳转
+        function jumpToVideo(index) {
+            loadVideo(parseInt(index));
+        }
+
+        // 监听视频播放结束事件，自动播放下一集
+        videoPlayer.addEventListener('ended', () => {
+            if (currentVideoIndex < totalVideos) {
+                nextVideo();
+            } else {
+                alert("恭喜！所有视频已播放完毕。");
+            }
         });
 
-        // 更新 UI 状态
-        currentText.textContent = index;
-        jumpSelect.value = index;
-
-        // 控制按钮的禁用状态
-        prevBtn.disabled = (index === 1);
-        nextBtn.disabled = (index === totalVideos);
-    }
-
-    // 播放上一个
-    function prevVideo() {
-        if (currentVideoIndex > 1) {
-            loadVideo(currentVideoIndex - 1);
-        }
-    }
-
-    // 播放下一个
-    function nextVideo() {
-        if (currentVideoIndex < totalVideos) {
-            loadVideo(currentVideoIndex + 1);
-        }
-    }
-
-    // 下拉菜单跳转
-    function jumpToVideo(index) {
-        loadVideo(parseInt(index));
-    }
-
-    // 监听视频播放结束事件，自动播放下一集
-    videoPlayer.addEventListener('ended', () => {
-        if (currentVideoIndex < totalVideos) {
-            nextVideo();
-        } else {
-            alert("恭喜！所有视频已播放完毕。");
-        }
-    });
-
-    // 启动初始化
-    init();
-</script>
+        // 启动初始化
+        init();
+    </script>
 
 </body>
 </html>
