@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频合集播放器</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .player-container {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 800px;
+        }
+        video {
+            width: 100%;
+            border-radius: 8px;
+            background-color: #000;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+        }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            background-color: #0d6efd;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #0b5ed7;
+        }
+        .btn:disabled {
+            background-color: #a0a0a0;
+            cursor: not-allowed;
+        }
+        .status {
+            font-size: 16px;
+            color: #333;
+            font-weight: bold;
+        }
+        .jump-select {
+            padding: 9px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        @media (max-width: 600px) {
+            .controls {
+                flex-direction: column;
+            }
+            .btn, .jump-select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+            <div class="container">
+                <a class="navbar-brand" href="#!">不知道写什么</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="切换导航"><span class="navbar-toggler-icon"></span></button>
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" href="https://wangyichen307.github.io">首页</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#!">关于</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#!">联系</a></li>
+                        <li class="nav-item"><a class="nav-link active" aria-current="page" href="#">博客</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+<div class="player-container">
+    <!-- 视频播放区域 -->
+    <video id="videoPlayer" controls autoplay playsinline>
+        您的浏览器不支持 HTML5 video 标签。
+    </video>
+
+    <!-- 控制区域 -->
+    <div class="controls">
+        <button id="prevBtn" class="btn" onclick="prevVideo()">⏮ 上一个</button>
+        
+        <div class="status">
+            正在播放：<span id="currentText">1</span> / 30
+        </div>
+
+        <select id="jumpSelect" class="jump-select" onchange="jumpToVideo(this.value)">
+            <!-- 这里的选项由 JS 动态生成 -->
+        </select>
+
+        <button id="nextBtn" class="btn" onclick="nextVideo()">下一个 ⏭</button>
+    </div>
+</div>
+
+<script>
+    // 配置参数
+    const totalVideos = 4; // 视频总数
+    const basePath = 'image/'; // 视频所在的文件夹路径，确保路径末尾有斜杠
+    const filePrefix = 'image'; // 文件名前缀，如 image1.mp4, image2.mp4
+    const fileExtension = '.mp4'; // 文件后缀
+
+    // DOM 元素
+    const videoPlayer = document.getElementById('videoPlayer');
+    const currentText = document.getElementById('currentText');
+    const jumpSelect = document.getElementById('jumpSelect');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    let currentVideoIndex = 1;
+
+    // 初始化页面
+    function init() {
+        // 生成下拉菜单选项
+        for (let i = 1; i <= totalVideos; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = `跳转到第 ${i} 集`;
+            jumpSelect.appendChild(option);
+        }
+        
+        // 加载第一个视频
+        loadVideo(currentVideoIndex);
+    }
+
+    // 加载视频的核心函数
+    function loadVideo(index) {
+        if (index < 1 || index > totalVideos) return; // 越界保护
+
+        currentVideoIndex = index;
+        // 拼接视频路径：image/image1.mp4
+        const videoSrc = `${basePath}${filePrefix}${index}${fileExtension}`;
+        
+        videoPlayer.src = videoSrc;
+        videoPlayer.load(); // 重新加载视频
+        videoPlayer.play().catch(error => {
+            console.log("自动播放被浏览器拦截，请点击播放按钮", error);
+        });
+
+        // 更新 UI 状态
+        currentText.textContent = index;
+        jumpSelect.value = index;
+
+        // 控制按钮的禁用状态
+        prevBtn.disabled = (index === 1);
+        nextBtn.disabled = (index === totalVideos);
+    }
+
+    // 播放上一个
+    function prevVideo() {
+        if (currentVideoIndex > 1) {
+            loadVideo(currentVideoIndex - 1);
+        }
+    }
+
+    // 播放下一个
+    function nextVideo() {
+        if (currentVideoIndex < totalVideos) {
+            loadVideo(currentVideoIndex + 1);
+        }
+    }
+
+    // 下拉菜单跳转
+    function jumpToVideo(index) {
+        loadVideo(parseInt(index));
+    }
+
+    // 监听视频播放结束事件，自动播放下一集
+    videoPlayer.addEventListener('ended', () => {
+        if (currentVideoIndex < totalVideos) {
+            nextVideo();
+        } else {
+            alert("恭喜！所有视频已播放完毕。");
+        }
+    });
+
+    // 启动初始化
+    init();
+</script>
+
+</body>
+</html>
